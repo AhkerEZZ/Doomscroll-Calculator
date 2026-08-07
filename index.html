@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Doomscroll Calculator</title>
+</head>
+<body>
+
+    <h1>Doomscroll Calculator</h1>
+    <p> How many minutes do you scroll a day?</p>
+    <input type="number" id="minutes" placeholder="e.g. 60">
+
+    <button onclick="calculate()">Calculate</button>
+    <script>
+        function calculate() {
+            let minutes = document.getElementById("minutes").value; 
+            minutes = parseFloat(minutes);
+        let minutes_per_year = minutes * 365;
+        let hour_per_year = minutes_per_year / 60;
+
+        if (hour_per_year >= 2000) {
+  alert("Congrats, you could've mastered anything you wanted, but instead you mastered doomscrolling :)))");
+} else if (hour_per_year >= 1000) {
+  alert("You could've become genuinely skilled at an instrument");
+} else if (hour_per_year >= 300) {
+  alert("You could've trained for and run a marathon.");
+} else if (hour_per_year >= 100) {
+  alert("You could've reached conversational level in a new language.");
+} else {
+  alert("Not too bad — but imagine what you could unlock with a bit more time back!");
+  }
+let books_per_year = Math.floor(hour_per_year / 5);
+let pushup_per_year = Math.floor(hour_per_year * 300);
+let meals_learned_per_year = Math.floor(hour_per_year / 1);
+let drawings_per_year = Math.floor(hour_per_year / 1);
+alert ("In a year, you could've done "  + pushup_per_year + " pushups, learned " + meals_learned_per_year + " new meals, or drawn " + drawings_per_year + " drawings, and read " + books_per_year + " books!");
+}
+
+        </script>
+</body>
+</html>
