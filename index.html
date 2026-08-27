@@ -1,40 +1,537 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>Doomscroll Calculator</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Doomscroll Calculator</title>
+<meta name="description" content="Your phone knows how much you scroll. This calculator shows you what that time actually costs you.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%2308080b'/><circle cx='16' cy='16' r='7' fill='%23ff3b30'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#08080b;
+    --paper:#efece4;
+    --muted:#75758a;
+    --glow:#7fb2ff;
+    --alarm:#ff3b30;
+    --rule:rgba(239,236,228,.13);
+    --ease:cubic-bezier(.16,1,.3,1);
+  }
+
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+
+  body{
+    min-height:100vh;
+    background:var(--ink);
+    color:var(--paper);
+    font-family:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+    font-size:16px;
+    line-height:1.6;
+    overflow-x:hidden;
+    position:relative;
+  }
+
+  /* ---------- atmosphere ---------- */
+
+  /* the feed you're trapped in: slow vertical streaks */
+  .feed{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+  .feed i{
+    position:absolute;
+    top:-60%;
+    width:1px;
+    height:220%;
+    background:linear-gradient(transparent,rgba(127,178,255,.30),transparent);
+    animation:drift linear infinite;
+  }
+  .feed i:nth-child(1){left:12%;animation-duration:19s;animation-delay:-2s}
+  .feed i:nth-child(2){left:28%;animation-duration:26s;animation-delay:-9s;opacity:.6}
+  .feed i:nth-child(3){left:53%;animation-duration:22s;animation-delay:-14s;opacity:.45}
+  .feed i:nth-child(4){left:71%;animation-duration:31s;animation-delay:-5s}
+  .feed i:nth-child(5){left:88%;animation-duration:17s;animation-delay:-11s;opacity:.5}
+  @keyframes drift{from{transform:translateY(-40%)}to{transform:translateY(40%)}}
+
+  /* the light of a phone in a dark room */
+  .glowfield{
+    position:fixed;inset:0;z-index:1;pointer-events:none;
+    background:
+      radial-gradient(58% 42% at 50% -8%, rgba(127,178,255,.17), transparent 70%),
+      radial-gradient(42% 32% at 88% 104%, rgba(255,59,48,.09), transparent 70%);
+  }
+
+  /* grain */
+  .grain{
+    position:fixed;inset:-50%;z-index:2;pointer-events:none;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/></filter><rect width='240' height='240' filter='url(%23n)' opacity='.5'/></svg>");
+    opacity:.2;
+    mix-blend-mode:overlay;
+  }
+
+  .wrap{
+    position:relative;
+    z-index:3;
+    max-width:720px;
+    margin:0 auto;
+    padding:clamp(3.5rem,12vh,8rem) clamp(1.5rem,6vw,2.5rem) 7rem;
+  }
+
+  /* ---------- entrance ---------- */
+  .rise{opacity:0;transform:translateY(18px)}
+  body.ready .rise{animation:rise .9s var(--ease) forwards}
+  body.ready .rise:nth-of-type(1){animation-delay:.05s}
+  .d1{animation-delay:.05s!important}
+  .d2{animation-delay:.16s!important}
+  .d3{animation-delay:.27s!important}
+  .d4{animation-delay:.40s!important}
+  .d5{animation-delay:.53s!important}
+  @keyframes rise{to{opacity:1;transform:none}}
+
+  /* ---------- masthead ---------- */
+  .kicker{
+    font-size:.66rem;
+    letter-spacing:.3em;
+    text-transform:uppercase;
+    color:var(--muted);
+    display:flex;
+    align-items:center;
+    gap:.9rem;
+  }
+  .kicker::after{content:"";flex:1;height:1px;background:var(--rule)}
+
+  h1{
+    font-family:"Instrument Serif",Georgia,serif;
+    font-weight:400;
+    font-size:clamp(3.2rem,12vw,6.25rem);
+    line-height:.88;
+    letter-spacing:-.022em;
+    margin:1.4rem 0 0;
+  }
+  h1 em{
+    font-style:italic;
+    color:var(--glow);
+    display:block;
+    text-shadow:0 0 44px rgba(127,178,255,.35);
+  }
+
+  .standfirst{
+    color:var(--muted);
+    max-width:42ch;
+    margin-top:1.7rem;
+    font-size:.875rem;
+  }
+
+  /* ---------- the question ---------- */
+  .ask{
+    margin-top:clamp(3.25rem,9vh,5rem);
+    font-family:"Instrument Serif",Georgia,serif;
+    font-size:clamp(1.7rem,5.4vw,2.6rem);
+    line-height:1.35;
+  }
+  .field{display:inline-flex;align-items:baseline}
+
+  input[type=number]{
+    font-family:"IBM Plex Mono",monospace;
+    font-size:clamp(1.7rem,5.4vw,2.6rem);
+    font-weight:600;
+    width:4.6ch;
+    padding:0 .12em .08em;
+    color:var(--alarm);
+    background:transparent;
+    border:0;
+    border-bottom:2px solid var(--rule);
+    text-align:center;
+    -moz-appearance:textfield;
+    transition:border-color .35s,text-shadow .35s;
+  }
+  input[type=number]::-webkit-outer-spin-button,
+  input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  input[type=number]::placeholder{color:rgba(239,236,228,.16)}
+  input[type=number]:focus{
+    outline:none;
+    border-bottom-color:var(--alarm);
+    text-shadow:0 0 26px rgba(255,59,48,.55);
+  }
+
+  .actions{
+    margin-top:2.75rem;
+    display:flex;
+    align-items:center;
+    gap:1.5rem;
+    flex-wrap:wrap;
+  }
+
+  button{
+    font-family:"IBM Plex Mono",monospace;
+    font-size:.72rem;
+    font-weight:500;
+    letter-spacing:.2em;
+    text-transform:uppercase;
+    color:var(--ink);
+    background:var(--paper);
+    border:0;
+    padding:1.05rem 1.9rem;
+    cursor:pointer;
+    position:relative;
+    isolation:isolate;
+    overflow:hidden;
+    transition:color .35s var(--ease);
+  }
+  button span{position:relative;z-index:1}
+  button::before{
+    content:"";
+    position:absolute;
+    inset:0;
+    background:var(--alarm);
+    transform:translateY(100%);
+    transition:transform .45s var(--ease);
+  }
+  button:hover{color:var(--paper)}
+  button:hover::before{transform:translateY(0)}
+  button:active{transform:translateY(1px)}
+  button:focus-visible{outline:2px solid var(--glow);outline-offset:4px}
+
+  .error{
+    color:var(--alarm);
+    font-size:.76rem;
+    letter-spacing:.04em;
+    min-height:1.2em;
+  }
+
+  /* ---------- results ---------- */
+  .results{
+    margin-top:clamp(3.5rem,10vh,6rem);
+    display:none;
+  }
+  .results.is-visible{display:block}
+
+  /* a rule that wipes open before the verdict lands */
+  .wipe{
+    height:1px;
+    background:var(--alarm);
+    transform-origin:left;
+    transform:scaleX(0);
+  }
+  .results.is-visible .wipe{animation:wipe .8s var(--ease) forwards}
+  @keyframes wipe{to{transform:scaleX(1)}}
+
+  .verdict{
+    font-family:"Instrument Serif",Georgia,serif;
+    font-style:italic;
+    font-size:clamp(1.55rem,4.8vw,2.35rem);
+    line-height:1.28;
+    margin-top:2.25rem;
+    opacity:0;
+  }
+  .results.is-visible .verdict{animation:rise .8s var(--ease) .18s forwards}
+
+  .toll{
+    margin-top:clamp(2.75rem,7vh,3.75rem);
+    opacity:0;
+  }
+  .results.is-visible .toll{animation:rise .8s var(--ease) .3s forwards}
+
+  .toll__row{display:flex;align-items:baseline;gap:.85rem;flex-wrap:wrap}
+  .toll__num{
+    font-size:clamp(3.2rem,14vw,6rem);
+    font-weight:600;
+    line-height:.95;
+    color:var(--alarm);
+    letter-spacing:-.035em;
+    font-variant-numeric:tabular-nums;
+    text-shadow:0 0 60px rgba(255,59,48,.3);
+  }
+  .toll__unit{
+    font-size:.7rem;
+    letter-spacing:.22em;
+    text-transform:uppercase;
+    color:var(--muted);
+  }
+  .toll__aside{
+    font-size:.82rem;
+    color:var(--muted);
+    margin-top:.65rem;
+  }
+
+  /* progress toward the author's own 2000-hour mastery tier */
+  .meter{margin-top:2rem}
+  .meter__bar{
+    height:3px;
+    background:var(--rule);
+    position:relative;
+    overflow:hidden;
+  }
+  .meter__fill{
+    position:absolute;
+    inset:0 auto 0 0;
+    width:0;
+    background:linear-gradient(90deg,var(--glow),var(--alarm));
+    transition:width 1.4s var(--ease) .45s;
+  }
+  .meter__cap{
+    margin-top:.7rem;
+    font-size:.68rem;
+    letter-spacing:.12em;
+    text-transform:uppercase;
+    color:var(--muted);
+  }
+  .meter__cap b{color:var(--paper);font-weight:500}
+
+  .ledger__head{
+    font-size:.64rem;
+    letter-spacing:.26em;
+    text-transform:uppercase;
+    color:var(--muted);
+    margin:clamp(2.75rem,7vh,3.5rem) 0 .25rem;
+  }
+
+  .row{
+    display:grid;
+    grid-template-columns:auto 1fr auto;
+    align-items:baseline;
+    gap:.85rem;
+    padding:1.15rem 0;
+    border-bottom:1px solid var(--rule);
+    opacity:0;
+  }
+  .results.is-visible .row{animation:rise .7s var(--ease) forwards}
+  .results.is-visible .row:nth-of-type(1){animation-delay:.46s}
+  .results.is-visible .row:nth-of-type(2){animation-delay:.56s}
+  .results.is-visible .row:nth-of-type(3){animation-delay:.66s}
+  .results.is-visible .row:nth-of-type(4){animation-delay:.76s}
+
+  .row__label{
+    font-family:"Instrument Serif",Georgia,serif;
+    font-size:1.4rem;
+    line-height:1.2;
+  }
+  .row__label small{
+    display:block;
+    font-family:"IBM Plex Mono",monospace;
+    font-size:.63rem;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--muted);
+    margin-top:.28rem;
+  }
+  /* receipt leader dots */
+  .row__leader{
+    border-bottom:1px dotted rgba(239,236,228,.22);
+    transform:translateY(-.35em);
+  }
+  .row__val{
+    font-size:1.55rem;
+    font-weight:500;
+    font-variant-numeric:tabular-nums;
+    white-space:nowrap;
+  }
+
+  footer{
+    margin-top:4.5rem;
+    font-size:.68rem;
+    letter-spacing:.08em;
+    color:var(--muted);
+  }
+
+  @media (max-width:560px){
+    .row{grid-template-columns:1fr auto;gap:.6rem}
+    .row__leader{display:none}
+  }
+
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{
+      animation-duration:.01ms !important;
+      animation-iteration-count:1 !important;
+      transition-duration:.01ms !important;
+    }
+    .rise,.verdict,.toll,.row{opacity:1!important;transform:none!important}
+    .wipe{transform:scaleX(1)!important}
+    .feed{display:none}
+  }
+</style>
 </head>
 <body>
 
-    <h1>Doomscroll Calculator</h1>
-    <p> How many minutes do you scroll a day?</p>
-    <input type="number" id="minutes" placeholder="e.g. 60">
+<div class="feed" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+<div class="glowfield" aria-hidden="true"></div>
+<div class="grain" aria-hidden="true"></div>
 
-    <button onclick="calculate()">Calculate</button>
-    <script>
-        function calculate() {
-            let minutes = document.getElementById("minutes").value; 
-            minutes = parseFloat(minutes);
-        let minutes_per_year = minutes * 365;
-        let hour_per_year = minutes_per_year / 60;
+<main class="wrap">
 
-        if (hour_per_year >= 2000) {
-  alert("Congrats, you could've mastered anything you wanted, but instead you mastered doomscrolling :)))");
-} else if (hour_per_year >= 1000) {
-  alert("You could've become genuinely skilled at an instrument");
-} else if (hour_per_year >= 300) {
-  alert("You could've trained for and run a marathon.");
-} else if (hour_per_year >= 100) {
-  alert("You could've reached conversational level in a new language.");
-} else {
-  alert("Not too bad — but imagine what you could unlock with a bit more time back!");
+  <p class="kicker rise d1">An itemised bill</p>
+
+  <h1 class="rise d2">Doomscroll<em>Calculator</em></h1>
+
+  <p class="standfirst rise d3">
+    Your phone already knows the number. This is what it costs you —
+    in books unread, skills unlearned, and hours you will not get back.
+  </p>
+
+  <div class="ask rise d4">
+    <label for="minutes">
+      I scroll
+      <span class="field"><input type="number" id="minutes" min="0" max="1440" step="1" placeholder="60" inputmode="numeric" aria-describedby="err"></span>
+      minutes a day.
+    </label>
+  </div>
+
+  <div class="actions rise d5">
+    <button id="calcBtn" type="button"><span>Calculate the damage</span></button>
+    <p class="error" id="err" role="alert"></p>
+  </div>
+
+  <section class="results" id="results" aria-live="polite">
+
+    <div class="wipe"></div>
+
+    <p class="verdict" id="verdict"></p>
+
+    <div class="toll">
+      <div class="toll__row">
+        <span class="toll__num" id="hours">0</span>
+        <span class="toll__unit">hours a year</span>
+      </div>
+      <p class="toll__aside" id="days"></p>
+
+      <div class="meter">
+        <div class="meter__bar"><div class="meter__fill" id="meterFill"></div></div>
+        <p class="meter__cap">of the <b>2,000 hours</b> it takes to master something</p>
+      </div>
+    </div>
+
+    <p class="ledger__head">In that time you could have</p>
+
+    <div class="row">
+      <p class="row__label">Books read<small>five hours a book</small></p>
+      <i class="row__leader"></i>
+      <p class="row__val" id="books">0</p>
+    </div>
+
+    <div class="row">
+      <p class="row__label">New meals learned<small>one an hour</small></p>
+      <i class="row__leader"></i>
+      <p class="row__val" id="meals">0</p>
+    </div>
+
+    <div class="row">
+      <p class="row__label">Drawings made<small>one an hour</small></p>
+      <i class="row__leader"></i>
+      <p class="row__val" id="drawings">0</p>
+    </div>
+
+    <div class="row">
+      <p class="row__label">Push-ups done<small>three hundred an hour</small></p>
+      <i class="row__leader"></i>
+      <p class="row__val" id="pushups">0</p>
+    </div>
+
+  </section>
+
+  <footer>Nothing you type leaves this page.</footer>
+
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  var input   = document.getElementById("minutes");
+  var btn     = document.getElementById("calcBtn");
+  var err     = document.getElementById("err");
+  var results = document.getElementById("results");
+  var verdict = document.getElementById("verdict");
+  var meter   = document.getElementById("meterFill");
+
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  requestAnimationFrame(function () { document.body.classList.add("ready"); });
+
+  // Thresholds and wording kept from the original calculator.
+  function verdictFor(hours) {
+    if (hours >= 2000) return "Congrats — you could have mastered anything you wanted. Instead you mastered doomscrolling.";
+    if (hours >= 1000) return "You could have become genuinely skilled at an instrument.";
+    if (hours >= 300)  return "You could have trained for and run a marathon.";
+    if (hours >= 100)  return "You could have reached conversational level in a new language.";
+    return "Not too bad — but imagine what you could unlock with a bit more time back.";
   }
-let books_per_year = Math.floor(hour_per_year / 5);
-let pushup_per_year = Math.floor(hour_per_year * 300);
-let meals_learned_per_year = Math.floor(hour_per_year / 1);
-let drawings_per_year = Math.floor(hour_per_year / 1);
-alert ("In a year, you could've done "  + pushup_per_year + " pushups, learned " + meals_learned_per_year + " new meals, or drawn " + drawings_per_year + " drawings, and read " + books_per_year + " books!");
-}
 
-        </script>
+  function countTo(el, target, delay) {
+    if (reduce) { el.textContent = target.toLocaleString(); return; }
+    var dur = 1100, start = null;
+    setTimeout(function () {
+      requestAnimationFrame(function step(now) {
+        if (start === null) start = now;
+        var p = Math.min((now - start) / dur, 1);
+        var eased = 1 - Math.pow(1 - p, 3);
+        el.textContent = Math.floor(target * eased).toLocaleString();
+        if (p < 1) requestAnimationFrame(step);
+        else el.textContent = target.toLocaleString();
+      });
+    }, delay);
+  }
+
+  function calculate() {
+    var raw = input.value.trim();
+
+    if (raw === "") {
+      err.textContent = "Enter a number first.";
+      input.focus();
+      return;
+    }
+
+    var minutes = parseFloat(raw);
+
+    if (!isFinite(minutes) || minutes < 0) {
+      err.textContent = "That has to be a positive number.";
+      input.focus();
+      return;
+    }
+    if (minutes > 1440) {
+      err.textContent = "There are only 1440 minutes in a day.";
+      input.focus();
+      return;
+    }
+
+    err.textContent = "";
+
+    // Original maths, unchanged.
+    var hoursPerYear = (minutes * 365) / 60;
+    var books    = Math.floor(hoursPerYear / 5);
+    var meals    = Math.floor(hoursPerYear / 1);
+    var drawings = Math.floor(hoursPerYear / 1);
+    var pushups  = Math.floor(hoursPerYear * 300);
+
+    verdict.textContent = verdictFor(hoursPerYear);
+
+    // restart the reveal cleanly on repeat runs
+    results.classList.remove("is-visible");
+    void results.offsetWidth;
+    results.classList.add("is-visible");
+
+    countTo(document.getElementById("hours"), Math.round(hoursPerYear), 300);
+    countTo(document.getElementById("books"), books, 460);
+    countTo(document.getElementById("meals"), meals, 560);
+    countTo(document.getElementById("drawings"), drawings, 660);
+    countTo(document.getElementById("pushups"), pushups, 760);
+
+    var days = Math.round(hoursPerYear / 24);
+    document.getElementById("days").textContent =
+      "That is " + days.toLocaleString() + " full day" + (days === 1 ? "" : "s") + " awake, gone.";
+
+    meter.style.width = Math.max(1.5, Math.min(hoursPerYear / 2000, 1) * 100) + "%";
+  }
+
+  btn.addEventListener("click", calculate);
+
+  input.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") calculate();
+  });
+
+  input.addEventListener("input", function () {
+    if (err.textContent) err.textContent = "";
+  });
+})();
+</script>
 </body>
 </html>
