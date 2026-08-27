@@ -41,16 +41,15 @@
   .feed i{
     position:absolute;
     top:-60%;
-    width:1px;
+    width:min(30vw,340px);
     height:220%;
-    background:linear-gradient(transparent,rgba(127,178,255,.30),transparent);
+    background:linear-gradient(transparent,rgba(127,178,255,.07),transparent);
+    filter:blur(48px);
     animation:drift linear infinite;
   }
-  .feed i:nth-child(1){left:12%;animation-duration:19s;animation-delay:-2s}
-  .feed i:nth-child(2){left:28%;animation-duration:26s;animation-delay:-9s;opacity:.6}
-  .feed i:nth-child(3){left:53%;animation-duration:22s;animation-delay:-14s;opacity:.45}
-  .feed i:nth-child(4){left:71%;animation-duration:31s;animation-delay:-5s}
-  .feed i:nth-child(5){left:88%;animation-duration:17s;animation-delay:-11s;opacity:.5}
+  .feed i:nth-child(1){left:-6%;animation-duration:29s;animation-delay:-3s}
+  .feed i:nth-child(2){left:34%;animation-duration:38s;animation-delay:-16s;opacity:.7}
+  .feed i:nth-child(3){left:68%;animation-duration:33s;animation-delay:-8s;opacity:.55}
   @keyframes drift{from{transform:translateY(-40%)}to{transform:translateY(40%)}}
 
   /* the light of a phone in a dark room */
@@ -163,32 +162,36 @@
   }
 
   button{
+    display:inline-flex;
+    align-items:center;
+    gap:.9rem;
     font-family:"IBM Plex Mono",monospace;
     font-size:.72rem;
     font-weight:500;
-    letter-spacing:.2em;
+    letter-spacing:.18em;
     text-transform:uppercase;
     color:var(--ink);
     background:var(--paper);
     border:0;
-    padding:1.05rem 1.9rem;
+    padding:1.1rem 1.7rem;
     cursor:pointer;
-    position:relative;
-    isolation:isolate;
-    overflow:hidden;
-    transition:color .35s var(--ease);
+    transition:
+      background .3s var(--ease),
+      color .3s var(--ease),
+      box-shadow .45s var(--ease),
+      transform .2s var(--ease);
   }
-  button span{position:relative;z-index:1}
-  button::before{
-    content:"";
-    position:absolute;
-    inset:0;
+  button svg{
+    width:15px;height:9px;
+    flex:none;
+    transition:transform .4s var(--ease);
+  }
+  button:hover{
     background:var(--alarm);
-    transform:translateY(100%);
-    transition:transform .45s var(--ease);
+    color:var(--paper);
+    box-shadow:0 16px 38px -16px rgba(255,59,48,.85);
   }
-  button:hover{color:var(--paper)}
-  button:hover::before{transform:translateY(0)}
+  button:hover svg{transform:translateX(5px)}
   button:active{transform:translateY(1px)}
   button:focus-visible{outline:2px solid var(--glow);outline-offset:4px}
 
@@ -353,7 +356,7 @@
 </head>
 <body>
 
-<div class="feed" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+<div class="feed" aria-hidden="true"><i></i><i></i><i></i></div>
 <div class="glowfield" aria-hidden="true"></div>
 <div class="grain" aria-hidden="true"></div>
 
@@ -377,7 +380,12 @@
   </div>
 
   <div class="actions rise d5">
-    <button id="calcBtn" type="button"><span>Calculate the damage</span></button>
+    <button id="calcBtn" type="button">
+      Calculate the damage
+      <svg viewBox="0 0 15 9" fill="none" aria-hidden="true">
+        <path d="M0 4.5h13M9.5 1 13 4.5 9.5 8" stroke="currentColor" stroke-width="1.3"/>
+      </svg>
+    </button>
     <p class="error" id="err" role="alert"></p>
   </div>
 
